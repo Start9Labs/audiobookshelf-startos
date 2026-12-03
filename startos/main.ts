@@ -1,4 +1,4 @@
-import { utils } from '@start9labs/start-sdk'
+import { utils, z } from '@start9labs/start-sdk'
 import { libraries, storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
@@ -6,6 +6,9 @@ import {
   audiobooksPath,
   canMount,
   configPath,
+  dbPath,
+  formerVolumeNames,
+  libraryFoldersScript,
   libraryTitles,
   integrationStatePath,
   integrationStatusScript,
@@ -16,6 +19,7 @@ import {
   podcastsPath,
   publicApiKeyPath,
   publicPath,
+  sharedVolumePath,
   uiPort,
 } from './utils'
 
@@ -24,7 +28,15 @@ const statusScript = `require('http').get('http://127.0.0.1:${uiPort}/status',fu
 export const main = sdk.setupMain(async ({ effects }) => {
   console.info(i18n('Starting Audiobookshelf!'))
 
-  const store = await storeJson.read().const(effects)
+  const store = await storeJson
+    .read((s) => ({
+      nextexplorer: s.nextexplorer,
+      filebrowser: s.filebrowser,
+      nextcloud: s.nextcloud,
+      integrationsEnabled: s.integrationsEnabled,
+    }))
+    .const(effects)
+  const granted = await sdk.getSharedVolumes(effects).const()
 
   let mounts = sdk.Mounts.of()
     .mountAssets({ subpath: null, mountpoint: '/assets', type: 'directory' })
@@ -94,6 +106,67 @@ export const main = sdk.setupMain(async ({ effects }) => {
     mounts,
     'audiobookshelf-sub',
   )
+
+  // Null when the database cannot be read.
+  const libraryFolderPaths = async (): Promise<string[] | null> => {
+    const res = await subcontainer.exec([
+      'node',
+      '-e',
+      libraryFoldersScript,
+      dbPath,
+    ])
+    try {
+      if (res.exitCode === 0)
+        return z.array(z.string()).parse(JSON.parse(String(res.stdout)))
+    } catch {}
+    console.warn(`Could not read library folders: ${String(res.stderr)}`)
+    return null
+  }
+
+  // main writes these itself, so it reads them once.
+  const names = await storeJson
+    .read((s) => ({
+      known: s.sharedVolumeNames,
+      former: s.sharedVolumeFormerNames,
+    }))
+    .once()
+  const formerNames = formerVolumeNames(
+    granted,
+    names?.known ?? {},
+    names?.former ?? {},
+    granted.length ? await libraryFolderPaths() : [],
+  )
+  const mounted: string[] = []
+  const offline: string[] = []
+  for (const { id, name, readonly } of granted) {
+    const aliases = formerNames[id] ?? []
+    let available = true
+    for (const mountName of [name, ...aliases]) {
+      const outcome = await subcontainer.tryMountSharedVolume({
+        id,
+        mountpoint: sharedVolumePath(mountName),
+        readonly,
+      })
+      available &&= outcome.kind === 'mounted'
+    }
+    const label = aliases.length ? `${name} (${aliases.join(', ')})` : name
+    ;(available ? mounted : offline).push(label)
+  }
+  const knownNames = Object.fromEntries(granted.map((v) => [v.id, v.name]))
+  if (
+    JSON.stringify(knownNames) !== JSON.stringify(names?.known ?? {}) ||
+    JSON.stringify(formerNames) !== JSON.stringify(names?.former ?? {})
+  ) {
+    await storeJson.update(effects, (s) =>
+      s
+        ? {
+            ...s,
+            sharedVolumeNames: knownNames,
+            sharedVolumeFormerNames: formerNames,
+          }
+        : null,
+    )
+  }
 
   return sdk.Daemons.of(effects)
     .addDaemon('primary', {
@@ -190,6 +263,36 @@ export const main = sdk.setupMain(async ({ effects }) => {
               },
             },
             requires: ['primary'],
+          }
+        : null,
+    )
+    .addHealthCheck('shared-volumes', () =>
+      granted.length
+        ? {
+            ready: {
+              display: i18n('Shared Volumes'),
+              gracePeriod: 0,
+              trigger: sdk.trigger.onceTrigger,
+              fn: () =>
+                offline.length
+                  ? {
+                      result: 'failure',
+                      message: i18n(
+                        'Offline, so not mounted: ${offline}. Available under /mnt/volumes: ${mounted}',
+                        {
+                          offline: offline.join(', '),
+                          mounted: mounted.join(', ') || '—',
+                        },
+                      ),
+                    }
+                  : {
+                      result: 'success',
+                      message: i18n('Available under /mnt/volumes: ${names}', {
+                        names: mounted.join(', '),
+                      }),
+                    },
+            },
+            requires: [],
           }
         : null,
     )

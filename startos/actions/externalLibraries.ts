@@ -89,7 +89,7 @@ export const externalLibraries = sdk.Action.withInput(
   async ({ effects }) => ({
     name: i18n('External Libraries'),
     description: i18n(
-      'Connect NextExplorer, FileBrowser Quantum or Nextcloud as read-only external libraries. Audiobookshelf can scan and play media stored there but cannot modify it. Uploads and podcast downloads always go to the libraries managed by Audiobookshelf.',
+      "Connect NextExplorer, FileBrowser Quantum or Nextcloud as read-only external libraries. Audiobookshelf can scan and play media stored there but cannot modify it. Uploads and podcast downloads go to Audiobookshelf's own libraries, or to a shared volume granted read/write.",
     ),
     warning: null,
     allowedStatuses: 'any',

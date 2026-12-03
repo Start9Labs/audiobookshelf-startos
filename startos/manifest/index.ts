@@ -11,6 +11,7 @@ export const manifest = setupManifest({
   donationUrl: null,
   description: { short, long },
   volumes: ['config', 'metadata', 'audiobooks', 'podcasts', 'public'],
+  sharedVolumes: true,
   images: {
     audiobookshelf: {
       // Built from ./Dockerfile (FROM ghcr.io/advplyr/audiobookshelf:2.38.0) to
