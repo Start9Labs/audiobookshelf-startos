@@ -19,9 +19,9 @@ const libraryShape = z.looseObject({
 
 const shape = libraryShape.extend({
   integrationsEnabled: z.boolean().catch(false),
-  // Shared volume id to the name it was last mounted under. Replaced whole.
+  // Last observed name of each granted volume. Replaced whole.
   sharedVolumeNames: z.record(z.string(), z.string()).catch({}),
-  // Shared volume id to former names a library folder still uses. Replaced whole.
+  // Retains names still in use after revocation. Replaced whole.
   sharedVolumeFormerNames: z.record(z.string(), z.array(z.string())).catch({}),
 })
 

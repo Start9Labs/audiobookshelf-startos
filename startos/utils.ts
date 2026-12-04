@@ -47,14 +47,10 @@ const db = new sqlite3.Database(process.argv[1], sqlite3.OPEN_READONLY, (e) => {
 export const sharedVolumePath = (name: string) => `/mnt/volumes/${name}`
 
 /**
- * The former names each granted volume keeps mounted. Audiobookshelf stores a
- * library folder's absolute path, and replacing a folder deletes its items with
- * their listening progress, so a renamed volume stays reachable at its old path
- * for as long as a library folder points under it.
- *
- * A former name is dropped once no folder uses it, when its volume is revoked,
- * or when a granted volume now has that name, which then owns the path.
- * Unknown folder paths keep every former name.
+ * Former names stay reserved while a library folder uses them, even after
+ * revocation. A revoked path must reject writes without discarding the library
+ * folder or mounting the revoked volume. Current grants take precedence.
+ * Unknown folder paths keep every former name not used by a current grant.
  */
 export function formerVolumeNames(
   grants: { id: string; name: string }[],
@@ -74,10 +70,10 @@ export function formerVolumeNames(
     )
   }
   return Object.fromEntries(
-    grants
-      .map(({ id, name }): [string, string[]] => {
+    [...new Set([...Object.keys(known), ...Object.keys(former)])]
+      .map((id): [string, string[]] => {
         const names = new Set(former[id] ?? [])
-        if (known[id] && known[id] !== name) names.add(known[id])
+        if (known[id]) names.add(known[id])
         return [id, [...names].filter((n) => !current.has(n) && used(n))]
       })
       .filter(([, names]) => names.length),

@@ -130,32 +130,54 @@ export const main = sdk.setupMain(async ({ effects }) => {
       former: s.sharedVolumeFormerNames,
     }))
     .once()
+  const known = names?.known ?? {}
+  const former = names?.former ?? {}
   const formerNames = formerVolumeNames(
     granted,
-    names?.known ?? {},
-    names?.former ?? {},
-    granted.length ? await libraryFolderPaths() : [],
+    known,
+    former,
+    granted.length || Object.keys(known).length || Object.keys(former).length
+      ? await libraryFolderPaths()
+      : [],
   )
+  const knownNames = Object.fromEntries(granted.map((v) => [v.id, v.name]))
   const mounted: string[] = []
-  const offline: string[] = []
+  const unavailable: string[] = []
   for (const { id, name, readonly } of granted) {
-    const aliases = formerNames[id] ?? []
-    let available = true
-    for (const mountName of [name, ...aliases]) {
+    const mountedNames: string[] = []
+    for (const mountName of [name, ...(formerNames[id] ?? [])]) {
       const outcome = await subcontainer.tryMountSharedVolume({
         id,
         mountpoint: sharedVolumePath(mountName),
         readonly,
       })
-      available &&= outcome.kind === 'mounted'
+      ;(outcome.kind === 'mounted' ? mountedNames : unavailable).push(mountName)
     }
-    const label = aliases.length ? `${name} (${aliases.join(', ')})` : name
-    ;(available ? mounted : offline).push(label)
+    if (mountedNames[0] === name && mountedNames.length > 1) {
+      mounted.push(`${name} (${mountedNames.slice(1).join(', ')})`)
+    } else {
+      mounted.push(...mountedNames)
+    }
   }
-  const knownNames = Object.fromEntries(granted.map((v) => [v.id, v.name]))
+  const revokedNames = Object.entries(formerNames).flatMap(([id, names]) =>
+    knownNames[id] ? [] : names,
+  )
+  if (revokedNames.length) {
+    await subcontainer.mount(
+      revokedNames.reduce(
+        (mounts, name) =>
+          mounts.mountAssets({
+            subpath: 'shared-volume-not-granted',
+            mountpoint: sharedVolumePath(name),
+            type: 'file',
+          }),
+        sdk.Mounts.of(),
+      ),
+    )
+  }
   if (
-    JSON.stringify(knownNames) !== JSON.stringify(names?.known ?? {}) ||
-    JSON.stringify(formerNames) !== JSON.stringify(names?.former ?? {})
+    JSON.stringify(knownNames) !== JSON.stringify(known) ||
+    JSON.stringify(formerNames) !== JSON.stringify(former)
   ) {
     await storeJson.update(effects, (s) =>
       s
@@ -274,13 +296,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
               gracePeriod: 0,
               trigger: sdk.trigger.onceTrigger,
               fn: () =>
-                offline.length
+                unavailable.length
                   ? {
                       result: 'failure',
                       message: i18n(
-                        'Offline, so not mounted: ${offline}. Available under /mnt/volumes: ${mounted}',
+                        'Not mounted: ${unavailable}. Available under /mnt/volumes: ${mounted}',
                         {
-                          offline: offline.join(', '),
+                          unavailable: unavailable.join(', '),
                           mounted: mounted.join(', ') || '—',
                         },
                       ),

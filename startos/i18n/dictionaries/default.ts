@@ -52,7 +52,7 @@ const dict = {
   'Complete initial setup in the Web UI. Check service logs if the integration credential remains unavailable.': 45,
   'The integration API credential is not working. Check service logs and restart Audiobookshelf.': 46,
   'Shared Volumes': 47,
-  'Offline, so not mounted: ${offline}. Available under /mnt/volumes: ${mounted}': 48,
+  'Not mounted: ${unavailable}. Available under /mnt/volumes: ${mounted}': 48,
   'Available under /mnt/volumes: ${names}': 49,
 } as const
 

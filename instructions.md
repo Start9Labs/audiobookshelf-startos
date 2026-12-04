@@ -23,13 +23,13 @@ Shared volumes need StartOS 0.4.3 or later.
 
 1. In StartOS, create a shared volume, or pick one you already have, and give Audiobookshelf access to it. Choose **read-only** if Audiobookshelf should only scan and play the files, or **read/write** if it should also save into them. Audiobookshelf restarts.
 2. The volume appears inside Audiobookshelf at `/mnt/volumes/<volume name>`. Other services see it at the same path, so a folder Shelfarr downloads into is the folder you add here.
-3. In Audiobookshelf, add a library (or edit one) and use its folder browser to pick a folder under `/mnt/volumes/<volume name>`.
+3. In Audiobookshelf, add a library (or edit one). In the folder browser, pick `/mnt/volumes/<volume name>` or a folder inside it, not the parent `/mnt/volumes`.
 
 With **read/write** access Audiobookshelf can change the files on the volume: podcast downloads and uploads into a library there land on the volume, it saves covers and metadata files beside your books if you turn that on in its settings, and choosing to delete a book from the file system deletes its files. With **read-only** access it can only read them.
 
 If you rename the volume in StartOS, your libraries keep working at the old path: Audiobookshelf goes on seeing the volume under its old name as well, for as long as a library uses it. If you later give that old name to a different volume, that volume takes over the old path.
 
-If the volume is offline when Audiobookshelf starts, such as an unplugged drive, Audiobookshelf still starts and its **Shared Volumes** health check names the volume. Reconnect it and restart Audiobookshelf.
+If the volume is offline when Audiobookshelf starts, such as an unplugged drive, Audiobookshelf still starts and its **Shared Volumes** health check names the volume. Reconnect it and restart Audiobookshelf if the check still reports it unavailable. Revoking access leaves the library configured but its files unavailable. Uploads to the old path fail unless you grant a volume at that path again.
 
 ### External libraries (optional)
 
