@@ -159,9 +159,16 @@ export const main = sdk.setupMain(async ({ effects }) => {
       mounted.push(...mountedNames)
     }
   }
-  const revokedNames = Object.entries(formerNames).flatMap(([id, names]) =>
-    knownNames[id] ? [] : names,
+  const grantedNames = new Set(
+    granted.flatMap(({ id, name }) => [name, ...(formerNames[id] ?? [])]),
   )
+  const revokedNames = [
+    ...new Set(
+      Object.entries(formerNames).flatMap(([id, names]) =>
+        knownNames[id] ? [] : names,
+      ),
+    ),
+  ].filter((name) => !grantedNames.has(name))
   if (revokedNames.length) {
     await subcontainer.mount(
       revokedNames.reduce(
