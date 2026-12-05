@@ -16,9 +16,7 @@
 #  The server-side ffmpeg/nusqlite3 binary download is already suppressed by the
 #  upstream image's SOURCE=docker env.)
 #
-# Each patch first ASSERTS its anchor string is present, so an upstream version
-# bump that reshapes the bundle fails the build loudly instead of silently
-# shipping an un-muted client. When bumping the FROM tag, re-verify per UPDATING.md.
+# Patch anchors must match the upstream image. Re-verify per UPDATING.md.
 
 # --- Vendor Workbox (arch-independent JS; build on the native platform) ---
 FROM --platform=$BUILDPLATFORM node:24.22.1-alpine AS workbox
@@ -69,3 +67,42 @@ RUN set -eux; \
     grep -rq 'https://api\.github\.com/repos/advplyr/audiobookshelf/releases' /app/client/dist/_nuxt/; \
     sed -i 's#https://api\.github\.com/repos/advplyr/audiobookshelf/releases#'"$BASE_PATH"'/no-update.json#g' /app/client/dist/_nuxt/*.js; \
     ! grep -rq 'api\.github\.com/repos/advplyr/audiobookshelf/releases' /app/client/dist/_nuxt/
+
+# A failed podcast destination must not stop the server or its download queue.
+RUN node <<'JS'
+const { readFileSync, writeFileSync } = require('node:fs')
+const manager = '/app/dist-server/server/managers/PodcastManager.js'
+let source = readFileSync(manager, 'utf8')
+
+function replace(anchor, replacement) {
+  if (source.split(anchor).length !== 2) {
+    throw new Error(`Expected one PodcastManager patch anchor: ${anchor}`)
+  }
+  source = source.replace(anchor, () => replacement)
+}
+
+replace(
+  'if (!(await fs.pathExists(this.currentDownload.libraryItem.path))) {',
+  `let destinationReady = true;
+        if (!(await fs.pathExists(this.currentDownload.libraryItem.path))) {`,
+)
+replace(
+  'await fs.mkdir(this.currentDownload.libraryItem.path)',
+  `destinationReady = await fs.mkdir(this.currentDownload.libraryItem.path).then(
+                () => true,
+                (error) => {
+                    Logger.error('[PodcastManager] Could not create podcast download directory', error);
+                    return false;
+                },
+            )`,
+)
+replace(
+  'const ffmpegDownloadResponse = await ffmpegHelpers.downloadPodcastEpisode(',
+  'const ffmpegDownloadResponse = destinationReady && await ffmpegHelpers.downloadPodcastEpisode(',
+)
+replace(
+  'if (!success && !ffmpegDownloadResponse?.isRequestError) {',
+  'if (destinationReady && !success && !ffmpegDownloadResponse?.isRequestError) {',
+)
+writeFileSync(manager, source)
+JS

@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '2.38.0:0',
+  version: '2.38.0:1',
   releaseNotes: {
     en_US:
-      'Updated Audiobookshelf to 2.38.0. Fixes server crashes during library scans and when saving books with duplicate authors or series, and closes several access-control gaps that let users see or update playback sessions, progress, collections and library events they should not have access to. Full notes: https://github.com/advplyr/audiobookshelf/releases/tag/v2.38.0',
+      'Audiobookshelf can use StartOS shared volumes. Give it access to a volume in StartOS and the volume appears in Audiobookshelf under /mnt/volumes, by name, ready to add as a library folder; with read/write access, uploads and podcast downloads can go there too. If you rename a volume, existing libraries keep their folders. Requires StartOS 0.4.3 or later.',
     es_ES:
-      'Audiobookshelf actualizado a 2.38.0. Corrige cierres inesperados del servidor al escanear bibliotecas y al guardar libros con autores o series duplicados, y cierra varias brechas de control de acceso que permitían a usuarios ver o modificar sesiones de reproducción, progreso, colecciones y eventos de bibliotecas a los que no deberían tener acceso. Notas completas: https://github.com/advplyr/audiobookshelf/releases/tag/v2.38.0',
+      'Audiobookshelf puede usar los volúmenes compartidos de StartOS. Dale acceso a un volumen en StartOS y aparecerá en Audiobookshelf en /mnt/volumes, con su nombre, listo para añadirlo como carpeta de una biblioteca; con acceso de lectura/escritura, las subidas y las descargas de pódcasts también pueden ir allí. Si cambias el nombre de un volumen, las bibliotecas existentes conservan sus carpetas. Requiere StartOS 0.4.3 o posterior.',
     de_DE:
-      'Audiobookshelf auf 2.38.0 aktualisiert. Behebt Serverabstürze bei Bibliotheksscans und beim Speichern von Büchern mit doppelten Autoren oder Serien und schließt mehrere Lücken in der Zugriffskontrolle, durch die Benutzer Wiedergabesitzungen, Fortschritt, Sammlungen und Bibliotheksereignisse sehen oder ändern konnten, auf die sie keinen Zugriff haben sollten. Vollständige Hinweise: https://github.com/advplyr/audiobookshelf/releases/tag/v2.38.0',
+      'Audiobookshelf kann geteilte StartOS-Volumes nutzen. Geben Sie ihm in StartOS Zugriff auf ein Volume, dann erscheint es in Audiobookshelf unter /mnt/volumes mit seinem Namen und kann als Bibliotheksordner hinzugefügt werden; mit Lese-/Schreibzugriff können auch Uploads und Podcast-Downloads dort landen. Wenn Sie ein Volume umbenennen, behalten vorhandene Bibliotheken ihre Ordner. Erfordert StartOS 0.4.3 oder neuer.',
     pl_PL:
-      'Zaktualizowano Audiobookshelf do 2.38.0. Naprawia awarie serwera podczas skanowania bibliotek i zapisywania książek z powtórzonymi autorami lub seriami oraz usuwa kilka luk w kontroli dostępu, przez które użytkownicy mogli widzieć lub zmieniać sesje odtwarzania, postęp, kolekcje i zdarzenia bibliotek, do których nie powinni mieć dostępu. Pełne informacje: https://github.com/advplyr/audiobookshelf/releases/tag/v2.38.0',
+      'Audiobookshelf może korzystać z woluminów współdzielonych StartOS. Przyznaj mu dostęp do woluminu w StartOS, a pojawi się on w Audiobookshelf w /mnt/volumes pod swoją nazwą, gotowy do dodania jako folder biblioteki; z dostępem do odczytu i zapisu mogą tam trafiać także przesyłane pliki i pobierane podcasty. Jeśli zmienisz nazwę woluminu, istniejące biblioteki zachowają swoje foldery. Wymaga StartOS 0.4.3 lub nowszego.',
     fr_FR:
-      'Audiobookshelf mis à jour vers 2.38.0. Corrige des plantages du serveur lors des analyses de bibliothèque et de l’enregistrement de livres avec des auteurs ou séries en double, et comble plusieurs failles de contrôle d’accès qui permettaient à des utilisateurs de voir ou modifier des sessions de lecture, des progressions, des collections et des événements de bibliothèque auxquels ils ne devraient pas avoir accès. Notes complètes : https://github.com/advplyr/audiobookshelf/releases/tag/v2.38.0',
+      'Audiobookshelf peut utiliser les volumes partagés de StartOS. Donnez-lui accès à un volume dans StartOS et il apparaît dans Audiobookshelf sous /mnt/volumes, sous son nom, prêt à être ajouté comme dossier de bibliothèque ; avec un accès en lecture/écriture, les téléversements et les téléchargements de podcasts peuvent aussi y aller. Si vous renommez un volume, les bibliothèques existantes conservent leurs dossiers. Nécessite StartOS 0.4.3 ou ultérieur.',
   },
   migrations: {
     up: async ({ effects }) => {},

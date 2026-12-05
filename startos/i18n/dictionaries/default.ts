@@ -19,7 +19,7 @@ const dict = {
   'FileBrowser Quantum': 10,
   Nextcloud: 11,
   'External Libraries': 12,
-  'Connect NextExplorer, FileBrowser Quantum or Nextcloud as read-only external libraries. Audiobookshelf can scan and play media stored there but cannot modify it. Uploads and podcast downloads always go to the libraries managed by Audiobookshelf.': 13,
+  "Connect NextExplorer, FileBrowser Quantum or Nextcloud as read-only external libraries. Audiobookshelf can scan and play media stored there but cannot modify it. Uploads and podcast downloads go to Audiobookshelf's own libraries, or to a shared volume granted read/write.": 13,
 
   // actions/resetAdminPassword.ts
   'Reset Admin Password': 14,
@@ -51,6 +51,9 @@ const dict = {
   'The integration API credential is ready': 44,
   'Complete initial setup in the Web UI. Check service logs if the integration credential remains unavailable.': 45,
   'The integration API credential is not working. Check service logs and restart Audiobookshelf.': 46,
+  'Shared Volumes': 47,
+  'Not mounted: ${unavailable}. Available under /mnt/volumes: ${mounted}': 48,
+  'Available under /mnt/volumes: ${names}': 49,
 } as const
 
 /**
