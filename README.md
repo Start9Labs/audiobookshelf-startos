@@ -36,7 +36,7 @@
 
 ## Image and Container Runtime
 
-The image is the upstream image with two patches applied on top, because upstream's prebuilt web bundle makes automatic calls from the user's browser to origins outside the server.
+The package builds an image from the official Audiobookshelf image.
 
 | Property      | Value                                                                   |
 | ------------- | ----------------------------------------------------------------------- |
@@ -45,7 +45,9 @@ The image is the upstream image with two patches applied on top, because upstrea
 | Entrypoint    | Upstream `tini`, launching Node with the integration preload             |
 | Subcontainer  | `audiobookshelf-sub` — the `primary` daemon, and the one to `attach` to |
 
-The two patches: the PWA service worker's Workbox import is repointed from a public CDN to a copy vendored into the image, and the client's release check against GitHub is repointed at a static same-origin file that always reports the running version as current. Each patch first asserts that the string it is about to rewrite is present, so an upstream bump that reshapes the bundle fails the build rather than silently shipping an unpatched client. Two further outbound calls need no patch: the Cast SDK is gated behind a server setting that defaults off, and upstream's own image already suppresses the server-side binary downloads.
+Two client patches remove automatic third-party requests: the PWA service worker loads a vendored copy of Workbox instead of a public CDN, and the release check reads a static same-origin file that reports the running version as current. The Cast SDK is gated by a server setting that defaults off, and the upstream image already suppresses server-side binary downloads.
+
+The podcast downloader reports a failed destination directory creation as a failed download and continues processing the queue. This keeps an offline or revoked volume from stopping the server. The build rejects upstream sources that no longer match the patch anchors.
 
 The image upgrades Alpine's `ca-certificates` and `ca-certificates-bundle` at build time. `NODE_OPTIONS=--use-openssl-ca` makes Node use that system trust store instead of its bundled roots.
 
