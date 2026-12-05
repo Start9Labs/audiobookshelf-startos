@@ -15,12 +15,11 @@ The current pin lives in [`Dockerfile`](Dockerfile) at the `FROM ghcr.io/advplyr
 ## Applying the bump
 
 1. Bump the `FROM ghcr.io/advplyr/audiobookshelf:<new version>` tag in [`Dockerfile`](Dockerfile) (drop the leading `v` from the release tag).
-   Each patch in that Dockerfile asserts its anchor string with `grep` before rewriting it,
-   so an upstream bundle reshape fails the build instead of shipping a client that phones
-   home. Re-verify both patches on every bump — if an anchor is gone, find the new one
-   rather than relaxing the check to get a green build.
+   The Dockerfile patches check their anchors before rewriting the client and server.
+   Re-verify them on every bump rather than relaxing a failed assertion.
 2. If the database schema, password hashing (`server/auth/LocalAuthStrategy.js`), or the `users` table changed upstream, re-verify the **Reset Admin Password** action against the new image.
 3. Re-verify `assets/integrations.cjs` against the compiled modules under `/app/dist-server/server`: `TokenManager.initTokenSecret` must run after database initialization and before the listener opens; first-root creation must trigger the user hook after transaction commit. Confirm the user/API-key model fields, signing helper and scan authorization. Exercise first setup, enabling on an existing install, unchanged restarts, disable/re-enable revocation and root-password preservation.
+4. Verify that an episode download to a revoked or offline shared volume fails without exiting Audiobookshelf or blocking a subsequent download to `/podcasts`. Remove the `PodcastManager` patch when upstream handles destination creation errors through the failed-download cleanup.
 
 ## If a client patch assertion fails
 

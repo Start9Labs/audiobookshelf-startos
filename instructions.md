@@ -29,7 +29,7 @@ With **read/write** access Audiobookshelf can change the files on the volume: po
 
 If you rename the volume in StartOS, your libraries keep working at the old path: Audiobookshelf goes on seeing the volume under its old name as well, for as long as a library uses it. If you later give that old name to a different volume, that volume takes over the old path.
 
-If the volume is offline when Audiobookshelf starts, such as an unplugged drive, Audiobookshelf still starts and its **Shared Volumes** health check names the volume. Reconnect it and restart Audiobookshelf if the check still reports it unavailable. Revoking access leaves the library configured but its files unavailable. Uploads to the old path fail unless you grant a volume at that path again.
+If the volume is offline when Audiobookshelf starts, such as an unplugged drive, Audiobookshelf still starts and its **Shared Volumes** health check names the volume. Reconnect it and restart Audiobookshelf if the check still reports it unavailable. Revoking access leaves the library configured but its files unavailable. Uploads to the old path fail unless you grant a volume at that path again. Podcast downloads to an unavailable folder fail without interrupting downloads to other libraries.
 
 ### External libraries (optional)
 
