@@ -83,7 +83,7 @@ export function formerVolumeNames(
 export const passwordOpts = { charset: 'a-z,A-Z,0-9', len: 24 }
 
 export const configMounts = sdk.Mounts.of().mountVolume({
-  volumeId: 'config',
+  volume: sdk.volumes.config,
   subpath: null,
   mountpoint: configPath,
   readonly: false,

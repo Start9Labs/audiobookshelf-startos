@@ -41,31 +41,31 @@ export const main = sdk.setupMain(async ({ effects }) => {
   let mounts = sdk.Mounts.of()
     .mountAssets({ subpath: null, mountpoint: '/assets', type: 'directory' })
     .mountVolume({
-      volumeId: 'public',
+      volume: sdk.volumes.public,
       subpath: null,
       mountpoint: publicPath,
       readonly: false,
     })
     .mountVolume({
-      volumeId: 'config',
+      volume: sdk.volumes.config,
       subpath: null,
       mountpoint: configPath,
       readonly: false,
     })
     .mountVolume({
-      volumeId: 'metadata',
+      volume: sdk.volumes.metadata,
       subpath: null,
       mountpoint: metadataPath,
       readonly: false,
     })
     .mountVolume({
-      volumeId: 'audiobooks',
+      volume: sdk.volumes.audiobooks,
       subpath: null,
       mountpoint: audiobooksPath,
       readonly: false,
     })
     .mountVolume({
-      volumeId: 'podcasts',
+      volume: sdk.volumes.podcasts,
       subpath: null,
       mountpoint: podcastsPath,
       readonly: false,
