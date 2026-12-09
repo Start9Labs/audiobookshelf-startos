@@ -1,4 +1,5 @@
 import { T } from '@start9labs/start-sdk'
+import { posix } from 'path'
 import { manifest as filebrowserManifest } from 'filebrowser-quantum-startos/startos/manifest'
 import { manifest as nextcloudManifest } from 'nextcloud-startos/startos/manifest'
 import { manifest as nextexplorerManifest } from 'nextexplorer-startos/startos/manifest'
@@ -27,10 +28,62 @@ fetch('http://127.0.0.1:' + process.argv[2] + '/api/libraries', {
 }).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1));
 `
 
+// Prints the database's library folder paths as JSON; [] before first setup.
+export const libraryFoldersScript = `
+const fs = require('node:fs');
+const sqlite3 = require('/app/node_modules/sqlite3');
+if (!fs.existsSync(process.argv[1])) { process.stdout.write('[]'); process.exit(0); }
+const db = new sqlite3.Database(process.argv[1], sqlite3.OPEN_READONLY, (e) => {
+  if (e) { console.error(e.message); process.exit(1); }
+  db.all('SELECT path FROM libraryFolders', (e, rows) => {
+    if (e && !/no such table/.test(e.message)) { console.error(e.message); process.exit(1); }
+    process.stdout.write(JSON.stringify((rows || []).map((r) => r.path)));
+    db.close(() => process.exit(0));
+  });
+});
+`
+
+// Every package mounts a granted volume at this path, so it must not change.
+export const sharedVolumePath = (name: string) => `/mnt/volumes/${name}`
+
+/**
+ * Former names stay reserved while a library folder uses them, even after
+ * revocation. A revoked path must reject writes without discarding the library
+ * folder or mounting the revoked volume. Current grants take precedence.
+ * Unknown folder paths keep every former name not used by a current grant.
+ */
+export function formerVolumeNames(
+  grants: { id: string; name: string }[],
+  known: Record<string, string>,
+  former: Record<string, string[]>,
+  folderPaths: string[] | null,
+): Record<string, string[]> {
+  const current = new Set(grants.map((v) => v.name))
+  const paths = folderPaths?.map(posix.normalize)
+  const used = (name: string) => {
+    const mountpoint = sharedVolumePath(name)
+    return (
+      !paths ||
+      paths.some(
+        (path) => path === mountpoint || path.startsWith(`${mountpoint}/`),
+      )
+    )
+  }
+  return Object.fromEntries(
+    [...new Set([...Object.keys(known), ...Object.keys(former)])]
+      .map((id): [string, string[]] => {
+        const names = new Set(former[id] ?? [])
+        if (known[id]) names.add(known[id])
+        return [id, [...names].filter((n) => !current.has(n) && used(n))]
+      })
+      .filter(([, names]) => names.length),
+  )
+}
+
 export const passwordOpts = { charset: 'a-z,A-Z,0-9', len: 24 }
 
 export const configMounts = sdk.Mounts.of().mountVolume({
-  volumeId: 'config',
+  volume: sdk.volumes.config,
   subpath: null,
   mountpoint: configPath,
   readonly: false,

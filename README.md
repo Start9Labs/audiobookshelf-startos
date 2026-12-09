@@ -9,7 +9,7 @@
 > upstream documentation is accurate and fully applicable — see the
 > Documentation section of `instructions.md` for links.
 
-[Audiobookshelf](https://github.com/advplyr/audiobookshelf) is a self-hosted audiobook and podcast server. This package builds a patched image with the web client's calls to third-party origins removed, splits its storage across five volumes, and can mount another service's files in as a read-only library.
+[Audiobookshelf](https://github.com/advplyr/audiobookshelf) is a self-hosted audiobook and podcast server. This package builds a patched image with the web client's calls to third-party origins removed, splits its storage across five volumes, mounts StartOS shared volumes granted to it, and can mount another service's files in as a read-only library.
 
 - **Upstream repo:** <https://github.com/advplyr/audiobookshelf>
 - **Wrapper repo:** <https://github.com/Start9Labs/audiobookshelf-startos>
@@ -22,6 +22,7 @@
 - [Volume and Data Layout](#volume-and-data-layout)
 - [File Models](#file-models)
 - [Dependencies](#dependencies)
+- [Shared Volumes](#shared-volumes)
 - [Network Access and Interfaces](#network-access-and-interfaces)
 - [Installation and First-Run Flow](#installation-and-first-run-flow)
 - [Actions](#actions)
@@ -35,7 +36,7 @@
 
 ## Image and Container Runtime
 
-The image is the upstream image with two patches applied on top, because upstream's prebuilt web bundle makes automatic calls from the user's browser to origins outside the server.
+The package builds an image from the official Audiobookshelf image.
 
 | Property      | Value                                                                   |
 | ------------- | ----------------------------------------------------------------------- |
@@ -44,7 +45,9 @@ The image is the upstream image with two patches applied on top, because upstrea
 | Entrypoint    | Upstream `tini`, launching Node with the integration preload             |
 | Subcontainer  | `audiobookshelf-sub` — the `primary` daemon, and the one to `attach` to |
 
-The two patches: the PWA service worker's Workbox import is repointed from a public CDN to a copy vendored into the image, and the client's release check against GitHub is repointed at a static same-origin file that always reports the running version as current. Each patch first asserts that the string it is about to rewrite is present, so an upstream bump that reshapes the bundle fails the build rather than silently shipping an unpatched client. Two further outbound calls need no patch: the Cast SDK is gated behind a server setting that defaults off, and upstream's own image already suppresses the server-side binary downloads.
+Two client patches remove automatic third-party requests: the PWA service worker loads a vendored copy of Workbox instead of a public CDN, and the release check reads a static same-origin file that reports the running version as current. The Cast SDK is gated by a server setting that defaults off, and the upstream image already suppresses server-side binary downloads.
+
+The podcast downloader reports a failed destination directory creation as a failed download and continues processing the queue. This keeps an offline or revoked volume from stopping the server. The build rejects upstream sources that no longer match the patch anchors.
 
 The image upgrades Alpine's `ca-certificates` and `ca-certificates-bundle` at build time. `NODE_OPTIONS=--use-openssl-ca` makes Node use that system trust store instead of its bundled roots.
 
@@ -66,15 +69,19 @@ Five volumes, split so that a backup, a media move, or a permissions problem tou
 
 When an external library is connected, that service's storage appears as a further mount, read-only: `/mnt/nextexplorer`, `/mnt/filebrowser` or `/mnt/nextcloud/data` (Nextcloud's `data` directory only), or only the subfolder set for it, at its own path below that. Which folder inside it becomes a library is chosen in Audiobookshelf's own settings, not here.
 
+Each StartOS shared volume granted to the service appears at `/mnt/volumes/<volume name>`, read-only or writable as granted. See [Shared Volumes](#shared-volumes).
+
 ## File Models
 
-One model holds external-library selections and the `integrationsEnabled` opt-in flag, which defaults to false.
+One model holds external-library selections, the `integrationsEnabled` opt-in flag, which defaults to false, and what `main` remembers about shared volumes.
 
-| File                 | Format | Modelled                | Written by                                    |
-| -------------------- | ------ | ----------------------- | --------------------------------------------- |
-| `/config/store.json` | JSON   | Yes — `FileHelper.json` | Every init, and the External Libraries action |
+| File                 | Format | Modelled                | Written by                                                      |
+| -------------------- | ------ | ----------------------- | --------------------------------------------------------------- |
+| `/config/store.json` | JSON   | Yes — `FileHelper.json` | Every init, the External Libraries action, and `main` (volumes) |
 
 `nextexplorer`, `filebrowser` and `nextcloud` each hold the form's setting for that service: `selection` is `disabled` or `enabled`, and while it is `enabled`, `value.subfolder` is a path relative to the service's volume root, or `null` to mount the whole volume — for Nextcloud, its `data` directory. A Nextcloud subfolder must lie under `data/`; one that does not is refused by the action and, if already stored, left unmounted and named by the health check. Init merges the file without overwriting them, so the settings survive updates and restores, and the action writes all three from whatever the form submitted. An update from a release that kept a single `externalLibraries` list enables each listed service with no subfolder. A setting that does not parse is reset to `disabled` rather than honoured.
+
+`sharedVolumeNames` maps each granted shared volume's ID to its last observed name. `sharedVolumeFormerNames` maps volume IDs to former names still referenced by a library folder, including names retained after revocation. `main` updates both at startup. See [Shared Volumes](#shared-volumes).
 
 The setting has reach beyond its own file: `main` reads it to decide which dependency volumes, or folders of them, to mount, and `dependencies.ts` reads it to decide which optional dependencies are enabled. Both hold it in a reactive `const`, so changing the selection or a subfolder restarts the service with the new mounts.
 
@@ -98,7 +105,19 @@ Each is declared only while it is enabled, and none has health checks. Only the 
 
 A subfolder set for a service in [External Libraries](#actions) is mounted in place of the whole volume, at the path it has in that volume: subfolder `data/admin/files/Books` appears at `/mnt/nextcloud/data/admin/files/Books`, and the directories above it are empty. A library folder in Audiobookshelf therefore keeps its path whether or not a subfolder is set. It is given relative to the volume root: `<location>/…` for NextExplorer, `data/<username>/files/…` for Nextcloud.
 
-The mounts are `readonly: true`, so Audiobookshelf cannot write to them even if asked to: uploads and podcast downloads always go to its own volumes.
+The mounts are `readonly: true`: Audiobookshelf cannot upload or download podcasts into them.
+
+## Shared Volumes
+
+The manifest declares `sharedVolumes: true`, which requires StartOS 0.4.3. A shared volume is storage the user creates in StartOS, on the server's own disk, an attached drive or a network share, and grants to services read-only or read/write. Granting one is the only switch: nothing in this package's actions selects volumes.
+
+- **Mount path:** `/mnt/volumes/<volume name>` in `audiobookshelf-sub`. Every package mounts a volume at the same path, so a folder Shelfarr or a download client writes into `/mnt/volumes/Audiobooks/…` is at that same path here.
+- **Access:** as granted. **A read/write grant lets Audiobookshelf change the files:** uploads and podcast downloads into a library on the volume, saving covers and `metadata.json` beside items when those server settings are on, embedding metadata into audio files when an admin runs the tool, and deleting an item's files when a user chooses to delete it from the file system. A read-only grant makes all of those fail.
+- **Restarts:** `main` reads the grants reactively, so granting, revoking, renaming a volume or changing its access restarts the service.
+- **Offline volumes:** each mount is tried with `tryMountSharedVolume`. A volume that is offline at start is left as an empty, unreadable placeholder, Audiobookshelf starts anyway, and the Shared Volumes health check names it. Audiobookshelf marks that volume's items missing on its next scan and finds them again once the volume is back and the service restarted.
+- **Renames keep the old path.** Audiobookshelf stores each library folder's absolute path, cannot change an existing folder's path, and removing a folder deletes its items together with their listening progress and playlist entries. A renamed volume is mounted under its new name **and** under each former name still used by a library folder in `absdatabase.sqlite`. `main` reads the folder paths read-only and retains remembered names if the read fails. A current grant takes precedence over a former name.
+- **Revocation blocks writes at the saved path.** If a library still points into a revoked volume, its mount path is replaced by a read-only placeholder file. Uploads must fail rather than land in disposable container storage. Granting the same volume again restores paths that have not been reassigned to a different grant.
+- **Not in backups.** A StartOS backup of this service does not include shared volumes; they are backed up as volumes of their own. A restored volume is a new copy with a new id and no grants: grant it again, and give it its old name if libraries point at it.
 
 ## Network Access and Interfaces
 
@@ -159,7 +178,7 @@ None. This package raises no tasks, so the service is never held on a prompt and
 
 ## Health Checks
 
-Two checks, and the second exists to make a normal state legible rather than to detect a fault. A third appears only when an enabled external library cannot be mounted, and an integration check appears while Service Integrations is enabled.
+Two checks, and the second exists to make a normal state legible rather than to detect a fault. A third appears only when an enabled external library cannot be mounted, an integration check appears while Service Integrations is enabled, and a shared-volume check while any volume is granted.
 
 | Check                | Displayed            | Method                                               | Grace Period |
 | -------------------- | -------------------- | ---------------------------------------------------- | ------------ |
@@ -167,12 +186,15 @@ Two checks, and the second exists to make a normal state legible rather than to 
 | `initial-setup`      | "Initial Setup"      | The application's `/status`, read for `isInit`       | —            |
 | `external-libraries` | "External Libraries" | Each enabled service test-mounted, before the daemon | 0            |
 | `integrations` | "Service Integrations" | Authenticate `GET /api/libraries` using the exported key | SDK default |
+| `shared-volumes` | "Shared Volumes" | Each granted volume's mount outcome, before the daemon | 0 |
 
 **`primary` failing** means the server is not answering — read the service logs for a database or startup error.
 
 **`initial-setup` reports `loading`, not a failure, until the root account is created**, and succeeds permanently once it exists. It reports `starting` while the server has not answered yet, which is expected during startup. A user asking why a fresh install shows an incomplete check has usually not opened the web UI yet.
 
 **`external-libraries` is present only when it fails.** At each start, `main` test-mounts every enabled service, its subfolder if one is set, in a throwaway subcontainer. One that fails is left out of the mount set and named by the check: as not installed when even its whole volume will not mount, which also covers a volume that is missing, and otherwise as a subfolder not found, typically one renamed or deleted in that service after it was set. A stored Nextcloud subfolder outside `data/` is never mounted and is named as such. Audiobookshelf itself starts normally, without that mount. The log lines before the check carry the mount error. Installing the service or creating the folder and then restarting, or changing its setting in External Libraries, removes the check.
+
+**`shared-volumes` is present while any volume is granted.** It lists the paths that mounted and fails if any attempt did not mount. When a volume mounts under its current name, successful former names appear in brackets after it. A failure leaves Audiobookshelf running; restart if the check still reports a failure after the volume is back.
 
 **`integrations`** reports loading until the root account and credential exist, success when the exported key authenticates, or failure if the API rejects it. Complete first setup or inspect logs and restart after a provisioning failure.
 
@@ -181,18 +203,20 @@ Two checks, and the second exists to make a normal state legible rather than to 
 All five volumes are copied wholesale — `sdk.Backups.ofVolumes('config', 'metadata', 'audiobooks', 'podcasts', 'public')`. There is no dump step and nothing is excluded, which means **the media is in the backup**: an audiobook and podcast collection is usually the largest thing on the server, and the backup is sized accordingly.
 
 - **Included:** the database with users, libraries and listening progress; cover art and cached metadata; and every file in the two writable libraries.
-- **Not included:** anything in a connected external library. That storage belongs to NextExplorer, FileBrowser Quantum or Nextcloud and is covered by that service's own backup, not this one's.
+- **Not included:** anything in a connected external library. That storage belongs to NextExplorer, FileBrowser Quantum or Nextcloud and is covered by that service's own backup, not this one's. Nor anything on a shared volume, which StartOS backs up as a volume of its own.
 - **Restore:** complete, including accounts and progress. If an external library was connected, that dependency must be installed for the service to start with its mount.
 
 ## Limitations and Differences
 
-1. **External libraries are read-only, structurally.** The mount itself is read-only, so podcast downloads and uploads cannot be directed there; they go to `/audiobooks` and `/podcasts`. With a subfolder set, the directories above it, `/mnt/<service>` included, are not the mount but empty directories in the container's own filesystem: writable, and discarded at every restart, so a library pointed at one loses what Audiobookshelf saves into it.
+1. **External libraries are read-only, structurally.** The mount itself is read-only, so podcast downloads and uploads cannot be directed there. Use `/audiobooks`, `/podcasts` or a shared volume with read/write access. With a subfolder set, the directories above it, `/mnt/<service>` included, are not the mount but empty directories in the container's own filesystem: writable, and discarded at every restart, so a library pointed at one loses what Audiobookshelf saves into it.
 2. **Connecting or disconnecting an external library restarts the service**, because a container's mounts are fixed for its lifetime. So does changing a subfolder.
 3. **One subfolder per service.** With a subfolder set, nothing else of that service's storage is reachable, so media split across folders, such as several Nextcloud accounts, needs their common parent or the whole volume.
 4. **The client's update check always reports "up to date."** It is redirected to a static same-origin file, since updates arrive through the StartOS registry rather than from upstream's releases.
 5. **The service worker's Workbox runtime is served from your server**, not from a public CDN.
 6. **Media is included in every backup**, with no way to exclude it.
 7. **No riscv64 build.** x86_64 and aarch64 only.
+8. **A renamed shared volume keeps its old path.** Libraries go on showing the old name, and giving that old name to a different volume while a library uses it hands the path to that volume. To move a library to the new name, add the new folder and remove the old one in Audiobookshelf, which rescans its items as new ones and loses their progress.
+9. **Shared volumes require StartOS 0.4.3** or later.
 
 ---
 
@@ -213,6 +237,7 @@ volumes:
   audiobooks: /audiobooks
   podcasts: /podcasts
   public: /public # read-only consumers use api-key when integrations are enabled
+shared_volumes: /mnt/volumes/<volume name> # as granted; renamed volumes also stay at their old name while a library folder uses it
 file_models:
   - /config/store.json
 startos_managed_env_vars:
@@ -239,4 +264,5 @@ health_checks:
   - initial-setup # displayed "Initial Setup"; loading until the root account exists
   - external-libraries # displayed "External Libraries"; present only when an enabled library could not be mounted
   - integrations # displayed "Service Integrations"; present while enabled
+  - shared-volumes # displayed "Shared Volumes"; present while a volume is granted
 ```
