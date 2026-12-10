@@ -42,7 +42,7 @@ The package builds an image from the official Audiobookshelf image.
 | ------------- | ----------------------------------------------------------------------- |
 | Image         | Built from `Dockerfile`, `FROM ghcr.io/advplyr/audiobookshelf`          |
 | Architectures | x86_64, aarch64                                                         |
-| Entrypoint    | Upstream `tini`, launching Node with the integration preload             |
+| Entrypoint    | Upstream `tini`, launching Node with the integration preload            |
 | Subcontainer  | `audiobookshelf-sub` — the `primary` daemon, and the one to `attach` to |
 
 Two client patches remove automatic third-party requests: the PWA service worker loads a vendored copy of Workbox instead of a public CDN, and the release check reads a static same-origin file that reports the running version as current. The Cast SDK is gated by a server setting that defaults off, and the upstream image already suppresses server-side binary downloads.
@@ -180,13 +180,13 @@ None. This package raises no tasks, so the service is never held on a prompt and
 
 Two checks, and the second exists to make a normal state legible rather than to detect a fault. A third appears only when an enabled external library cannot be mounted, an integration check appears while Service Integrations is enabled, and a shared-volume check while any volume is granted.
 
-| Check                | Displayed            | Method                                               | Grace Period |
-| -------------------- | -------------------- | ---------------------------------------------------- | ------------ |
-| `primary`            | "Web Interface"      | HTTP `GET /healthcheck` on the UI port               | SDK default  |
-| `initial-setup`      | "Initial Setup"      | The application's `/status`, read for `isInit`       | —            |
-| `external-libraries` | "External Libraries" | Each enabled service test-mounted, before the daemon | 0            |
-| `integrations` | "Service Integrations" | Authenticate `GET /api/libraries` using the exported key | SDK default |
-| `shared-volumes` | "Shared Volumes" | Each granted volume's mount outcome, before the daemon | 0 |
+| Check                | Displayed              | Method                                                   | Grace Period |
+| -------------------- | ---------------------- | -------------------------------------------------------- | ------------ |
+| `primary`            | "Web Interface"        | HTTP `GET /healthcheck` on the UI port                   | SDK default  |
+| `initial-setup`      | "Initial Setup"        | The application's `/status`, read for `isInit`           | —            |
+| `external-libraries` | "External Libraries"   | Each enabled service test-mounted, before the daemon     | 0            |
+| `integrations`       | "Service Integrations" | Authenticate `GET /api/libraries` using the exported key | SDK default  |
+| `shared-volumes`     | "Shared Volumes"       | Each granted volume's mount outcome, before the daemon   | 0            |
 
 **`primary` failing** means the server is not answering — read the service logs for a database or startup error.
 
@@ -200,9 +200,9 @@ Two checks, and the second exists to make a normal state legible rather than to 
 
 ## Backups and Restore
 
-All five volumes are copied wholesale — `sdk.Backups.ofVolumes('config', 'metadata', 'audiobooks', 'podcasts', 'public')`. There is no dump step and nothing is excluded, which means **the media is in the backup**: an audiobook and podcast collection is usually the largest thing on the server, and the backup is sized accordingly.
+All five volumes are copied. Only files matching Audiobookshelf's generated image-cache, log, and HLS playback filenames are excluded from `metadata`; the directories themselves are backed up. There is no dump step. **The media is in the backup**, so the backup grows with the audiobook and podcast collections.
 
-- **Included:** the database with users, libraries and listening progress; cover art and cached metadata; and every file in the two writable libraries.
+- **Included:** the database with users, libraries and listening progress; cover art and item metadata; Audiobookshelf's own backups stored on these volumes; original audio saved under `metadata/cache/items/` before embedding metadata; and every file in the two writable libraries.
 - **Not included:** anything in a connected external library. That storage belongs to NextExplorer, FileBrowser Quantum or Nextcloud and is covered by that service's own backup, not this one's. Nor anything on a shared volume, which StartOS backs up as a volume of its own.
 - **Restore:** complete, including accounts and progress. If an external library was connected, that dependency must be installed for the service to start with its mount.
 

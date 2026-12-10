@@ -75,7 +75,9 @@ The first screen is the account-creation prompt on a fresh install, and the logi
 
 ### Backups
 
-Your database, settings, cover art, and the **audiobooks** and **podcasts** libraries are all included in StartOS backups automatically — there is no setting to turn this off. Because audiobook and podcast libraries can grow very large, expect backups to take more time and storage accordingly. Media you keep in **NextExplorer**, **FileBrowser Quantum** or **Nextcloud** is backed up by that service, not by Audiobookshelf. **A backup of Audiobookshelf does not include shared volumes**; back those up in StartOS as volumes of their own. A restored shared volume is a new copy: give Audiobookshelf access to it again, with the same name if your libraries point at it.
+StartOS backs up your database, settings, cover art, and the **audiobooks** and **podcasts** libraries. It keeps the original audio copies Audiobookshelf saves when you choose to back up audio before embedding metadata. Cached images, log history, and temporary streaming files are not included. Large libraries take more time and storage to back up.
+
+Media you keep in **NextExplorer**, **FileBrowser Quantum** or **Nextcloud** is backed up by that service, not by Audiobookshelf. **A backup of Audiobookshelf does not include shared volumes**; back those up in StartOS as volumes of their own. A restored shared volume is a new copy: give Audiobookshelf access to it again, with the same name if your libraries point at it.
 
 ## Limitations
 
