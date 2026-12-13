@@ -19,7 +19,7 @@
 # Patch anchors must match the upstream image. Re-verify per UPDATING.md.
 
 # --- Vendor Workbox (arch-independent JS; build on the native platform) ---
-FROM --platform=$BUILDPLATFORM node:24.22.1-alpine AS workbox
+FROM --platform=$BUILDPLATFORM node:24.24.0-alpine AS workbox
 WORKDIR /w
 RUN npm pack workbox-cdn@5.1.4 \
  && tar -xzf workbox-cdn-5.1.4.tgz \
@@ -27,7 +27,7 @@ RUN npm pack workbox-cdn@5.1.4 \
  && cp package/workbox/workbox-sw.js package/workbox/*.prod.js /workbox/
 
 # --- Patched Audiobookshelf ---
-FROM ghcr.io/advplyr/audiobookshelf:2.38.0
+FROM ghcr.io/advplyr/audiobookshelf:2.39.0
 
 # The base image's CA store is only as current as its last release.
 RUN apk add --no-cache --upgrade ca-certificates ca-certificates-bundle
