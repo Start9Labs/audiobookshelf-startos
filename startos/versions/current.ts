@@ -12,7 +12,8 @@ export const current = VersionInfo.of({
 
 **Security**
 
-- Collections, playlists and series no longer expose items from libraries a user cannot access
+- Collection lists and series lookups better enforce library permissions
+- Bulk playlist additions reject items from a different library and episodes from a different podcast
 - Non-admin users can no longer sync another user's playback session
 - Failed logins now share one server-wide limit, and failed password changes are limited per user
 
@@ -26,7 +27,8 @@ export const current = VersionInfo.of({
 
 **Seguridad**
 
-- Las colecciones, listas de reproducción y series ya no muestran elementos de bibliotecas a las que el usuario no tiene acceso
+- Las listas de colecciones y las consultas de series aplican mejor los permisos de acceso a las bibliotecas
+- La adición por lotes a una lista de reproducción rechaza elementos de otra biblioteca y episodios de otro pódcast
 - Los usuarios no administradores ya no pueden sincronizar la sesión de reproducción de otro usuario
 - Los inicios de sesión fallidos comparten ahora un único límite para todo el servidor, y los cambios de contraseña fallidos se limitan por usuario
 
@@ -40,7 +42,8 @@ export const current = VersionInfo.of({
 
 **Sicherheit**
 
-- Sammlungen, Wiedergabelisten und Serien zeigen keine Elemente aus Bibliotheken mehr, auf die ein Nutzer keinen Zugriff hat
+- Sammlungslisten und Serienabfragen berücksichtigen Bibliotheksberechtigungen besser
+- Beim gleichzeitigen Hinzufügen mehrerer Einträge zu einer Wiedergabeliste werden Einträge aus einer anderen Bibliothek und Folgen aus einem anderen Podcast abgelehnt
 - Nutzer ohne Adminrechte können die Wiedergabesitzung eines anderen Nutzers nicht mehr synchronisieren
 - Fehlgeschlagene Anmeldungen teilen sich nun ein serverweites Limit, fehlgeschlagene Passwortänderungen werden pro Nutzer begrenzt
 
@@ -54,7 +57,8 @@ export const current = VersionInfo.of({
 
 **Bezpieczeństwo**
 
-- Kolekcje, playlisty i serie nie pokazują już elementów z bibliotek, do których użytkownik nie ma dostępu
+- Listy kolekcji i zapytania o serie lepiej uwzględniają uprawnienia dostępu do bibliotek
+- Zbiorcze dodawanie do playlisty odrzuca elementy z innej biblioteki i odcinki z innego podcastu
 - Użytkownicy bez uprawnień administratora nie mogą już synchronizować sesji odtwarzania innego użytkownika
 - Nieudane logowania mają teraz jeden wspólny limit dla całego serwera, a nieudane zmiany hasła są ograniczane dla każdego użytkownika
 
@@ -68,7 +72,8 @@ export const current = VersionInfo.of({
 
 **Sécurité**
 
-- Les collections, listes de lecture et séries n’exposent plus d’éléments de bibliothèques auxquelles l’utilisateur n’a pas accès
+- Les listes de collections et la consultation des séries respectent mieux les droits d’accès aux bibliothèques
+- L’ajout groupé à une liste de lecture refuse les éléments d’une autre bibliothèque et les épisodes d’un autre podcast
 - Les utilisateurs non administrateurs ne peuvent plus synchroniser la session de lecture d’un autre utilisateur
 - Les échecs de connexion partagent désormais une limite unique pour tout le serveur, et les échecs de changement de mot de passe sont limités par utilisateur
 
