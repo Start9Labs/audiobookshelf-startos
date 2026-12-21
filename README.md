@@ -45,7 +45,7 @@ The package builds an image from the official Audiobookshelf image.
 | Entrypoint    | Upstream `tini`, launching Node with the integration preload            |
 | Subcontainer  | `audiobookshelf-sub` — the `primary` daemon, and the one to `attach` to |
 
-Two client patches remove automatic third-party requests: the PWA service worker loads a vendored copy of Workbox instead of a public CDN, and the release check reads a static same-origin file that reports the running version as current. The Cast SDK is gated by a server setting that defaults off, and the upstream image already suppresses server-side binary downloads.
+One client patch removes the automatic third-party request: the release check reads a static same-origin file that reports the running version as current. The Cast SDK is gated by a server setting that defaults off, and the upstream image already suppresses server-side binary downloads.
 
 The podcast downloader reports a failed destination directory creation as a failed download and continues processing the queue. This keeps an offline or revoked volume from stopping the server. The build rejects upstream sources that no longer match the patch anchors.
 
@@ -212,11 +212,10 @@ All five volumes are copied. Only files matching Audiobookshelf's generated imag
 2. **Connecting or disconnecting an external library restarts the service**, because a container's mounts are fixed for its lifetime. So does changing a subfolder.
 3. **One subfolder per service.** With a subfolder set, nothing else of that service's storage is reachable, so media split across folders, such as several Nextcloud accounts, needs their common parent or the whole volume.
 4. **The client's update check always reports "up to date."** It is redirected to a static same-origin file, since updates arrive through the StartOS registry rather than from upstream's releases.
-5. **The service worker's Workbox runtime is served from your server**, not from a public CDN.
-6. **Media is included in every backup**, with no way to exclude it.
-7. **No riscv64 build.** x86_64 and aarch64 only.
-8. **A renamed shared volume keeps its old path.** Libraries go on showing the old name, and giving that old name to a different volume while a library uses it hands the path to that volume. To move a library to the new name, add the new folder and remove the old one in Audiobookshelf, which rescans its items as new ones and loses their progress.
-9. **Shared volumes require StartOS 0.4.3** or later.
+5. **Media is included in every backup**, with no way to exclude it.
+6. **No riscv64 build.** x86_64 and aarch64 only.
+7. **A renamed shared volume keeps its old path.** Libraries go on showing the old name, and giving that old name to a different volume while a library uses it hands the path to that volume. To move a library to the new name, add the new folder and remove the old one in Audiobookshelf, which rescans its items as new ones and loses their progress.
+8. **Shared volumes require StartOS 0.4.3** or later.
 
 ---
 

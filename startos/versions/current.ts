@@ -1,83 +1,108 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '2.39.0:0',
+  version: '3.0.0:0',
   releaseNotes: {
-    en_US: `Updated Audiobookshelf to 2.39.0.
+    en_US: `Updated Audiobookshelf to 3.0.0.
 
-**Fixes**
+**Breaking change**
 
-- Server crashes during quick match, when adding a book already in a collection, and on invalid share or cover-search requests
-- Uploads no longer report success for a file that was not written or silently replace an existing file
+- Legacy user API tokens no longer work. Apps and scripts that authenticate with one must switch to an API key, created under Settings → API Keys. StartOS service integrations already use an API key and are not affected.
 
-**Security**
+**New web app**
 
-- Collection lists and series lookups better enforce library permissions
-- Bulk playlist additions reject items from a different library and episodes from a different podcast
-- Non-admin users can no longer sync another user's playback session
-- Failed logins now share one server-wide limit, and failed password changes are limited per user
+- Redesigned web interface with a unified e-reader, a new mini and fullscreen player, and light and black themes
+- More mobile-friendly, with better keyboard navigation and screen-reader support
+- Bookmarked links to pages of the previous web app redirect to the matching new pages
 
-[Full release notes](https://github.com/advplyr/audiobookshelf/releases/tag/v2.39.0)`,
-    es_ES: `Audiobookshelf actualizado a 2.39.0.
+**Fixes and security**
 
-**Correcciones**
+- Live updates are sent only to users who can access the item
+- Non-root users can no longer delete root API keys
+- Playback sync checks that the user can access the item's library
+- Fixed a server crash on logout with an invalid cookie
 
-- Caídas del servidor durante la coincidencia rápida, al añadir un libro que ya está en una colección y ante solicitudes inválidas de compartición o búsqueda de portadas
-- Las subidas ya no informan de éxito para un archivo que no se escribió ni reemplazan en silencio un archivo existente
+[Full release notes](https://github.com/advplyr/audiobookshelf/releases/tag/v3.0.0)`,
+    es_ES: `Audiobookshelf actualizado a 3.0.0.
 
-**Seguridad**
+**Cambio incompatible**
 
-- Las listas de colecciones y las consultas de series aplican mejor los permisos de acceso a las bibliotecas
-- La adición por lotes a una lista de reproducción rechaza elementos de otra biblioteca y episodios de otro pódcast
-- Los usuarios no administradores ya no pueden sincronizar la sesión de reproducción de otro usuario
-- Los inicios de sesión fallidos comparten ahora un único límite para todo el servidor, y los cambios de contraseña fallidos se limitan por usuario
+- Los tokens de API de usuario heredados ya no funcionan. Las aplicaciones y scripts que se autentican con uno deben usar una clave de API, creada en Ajustes → Claves de API. Las integraciones de servicios de StartOS ya usan una clave de API y no se ven afectadas.
 
-[Notas completas de la versión](https://github.com/advplyr/audiobookshelf/releases/tag/v2.39.0)`,
-    de_DE: `Audiobookshelf auf 2.39.0 aktualisiert.
+**Nueva aplicación web**
 
-**Fehlerbehebungen**
+- Interfaz web rediseñada con un lector de libros electrónicos unificado, un nuevo minirreproductor y reproductor a pantalla completa, y temas claro y negro
+- Mejor adaptada a móviles, con mejor navegación por teclado y compatibilidad con lectores de pantalla
+- Los enlaces guardados a páginas de la aplicación web anterior redirigen a las páginas nuevas correspondientes
 
-- Serverabstürze beim Schnellabgleich, beim Hinzufügen eines Buches, das bereits in einer Sammlung ist, und bei ungültigen Freigabe- oder Coversuche-Anfragen
-- Uploads melden keinen Erfolg mehr für eine nicht geschriebene Datei und ersetzen keine vorhandene Datei mehr stillschweigend
+**Correcciones y seguridad**
 
-**Sicherheit**
+- Las actualizaciones en vivo se envían solo a los usuarios que pueden acceder al elemento
+- Los usuarios que no son root ya no pueden eliminar las claves de API de root
+- La sincronización de reproducción comprueba que el usuario puede acceder a la biblioteca del elemento
+- Corregida una caída del servidor al cerrar sesión con una cookie no válida
 
-- Sammlungslisten und Serienabfragen berücksichtigen Bibliotheksberechtigungen besser
-- Beim gleichzeitigen Hinzufügen mehrerer Einträge zu einer Wiedergabeliste werden Einträge aus einer anderen Bibliothek und Folgen aus einem anderen Podcast abgelehnt
-- Nutzer ohne Adminrechte können die Wiedergabesitzung eines anderen Nutzers nicht mehr synchronisieren
-- Fehlgeschlagene Anmeldungen teilen sich nun ein serverweites Limit, fehlgeschlagene Passwortänderungen werden pro Nutzer begrenzt
+[Notas completas de la versión](https://github.com/advplyr/audiobookshelf/releases/tag/v3.0.0)`,
+    de_DE: `Audiobookshelf auf 3.0.0 aktualisiert.
 
-[Vollständige Versionshinweise](https://github.com/advplyr/audiobookshelf/releases/tag/v2.39.0)`,
-    pl_PL: `Zaktualizowano Audiobookshelf do 2.39.0.
+**Inkompatible Änderung**
 
-**Poprawki**
+- Alte Benutzer-API-Token funktionieren nicht mehr. Apps und Skripte, die sich damit anmelden, müssen auf einen API-Schlüssel umstellen, der unter Einstellungen → API-Schlüssel erstellt wird. StartOS-Dienstintegrationen verwenden bereits einen API-Schlüssel und sind nicht betroffen.
 
-- Awarie serwera podczas szybkiego dopasowania, przy dodawaniu książki, która jest już w kolekcji, oraz przy nieprawidłowych żądaniach udostępniania lub wyszukiwania okładek
-- Przesyłanie nie zgłasza już sukcesu dla niezapisanego pliku ani nie zastępuje po cichu istniejącego pliku
+**Neue Web-App**
 
-**Bezpieczeństwo**
+- Neu gestaltete Weboberfläche mit einem einheitlichen E-Reader, einem neuen Mini- und Vollbild-Player sowie hellem und schwarzem Design
+- Besser für Mobilgeräte geeignet, mit verbesserter Tastaturnavigation und Screenreader-Unterstützung
+- Gespeicherte Links zu Seiten der bisherigen Web-App leiten auf die entsprechenden neuen Seiten weiter
 
-- Listy kolekcji i zapytania o serie lepiej uwzględniają uprawnienia dostępu do bibliotek
-- Zbiorcze dodawanie do playlisty odrzuca elementy z innej biblioteki i odcinki z innego podcastu
-- Użytkownicy bez uprawnień administratora nie mogą już synchronizować sesji odtwarzania innego użytkownika
-- Nieudane logowania mają teraz jeden wspólny limit dla całego serwera, a nieudane zmiany hasła są ograniczane dla każdego użytkownika
+**Fehlerbehebungen und Sicherheit**
 
-[Pełne informacje o wydaniu](https://github.com/advplyr/audiobookshelf/releases/tag/v2.39.0)`,
-    fr_FR: `Audiobookshelf mis à jour vers 2.39.0.
+- Live-Aktualisierungen gehen nur an Nutzer, die auf den Eintrag zugreifen können
+- Nutzer ohne Root-Rechte können keine API-Schlüssel von Root mehr löschen
+- Die Wiedergabesynchronisierung prüft, ob der Nutzer auf die Bibliothek des Eintrags zugreifen kann
+- Serverabsturz beim Abmelden mit ungültigem Cookie behoben
 
-**Correctifs**
+[Vollständige Versionshinweise](https://github.com/advplyr/audiobookshelf/releases/tag/v3.0.0)`,
+    pl_PL: `Zaktualizowano Audiobookshelf do 3.0.0.
 
-- Plantages du serveur lors de la correspondance rapide, lors de l’ajout d’un livre déjà présent dans une collection et sur des requêtes de partage ou de recherche de couverture invalides
-- Les téléversements ne signalent plus de succès pour un fichier non écrit et ne remplacent plus silencieusement un fichier existant
+**Zmiana niezgodna wstecz**
 
-**Sécurité**
+- Starsze tokeny API użytkowników przestały działać. Aplikacje i skrypty, które się nimi uwierzytelniają, muszą przejść na klucz API utworzony w Ustawienia → Klucze API. Integracje usług StartOS już korzystają z klucza API i nie są objęte tą zmianą.
 
-- Les listes de collections et la consultation des séries respectent mieux les droits d’accès aux bibliothèques
-- L’ajout groupé à une liste de lecture refuse les éléments d’une autre bibliothèque et les épisodes d’un autre podcast
-- Les utilisateurs non administrateurs ne peuvent plus synchroniser la session de lecture d’un autre utilisateur
-- Les échecs de connexion partagent désormais une limite unique pour tout le serveur, et les échecs de changement de mot de passe sont limités par utilisateur
+**Nowa aplikacja webowa**
 
-[Notes de version complètes](https://github.com/advplyr/audiobookshelf/releases/tag/v2.39.0)`,
+- Przeprojektowany interfejs z ujednoliconym czytnikiem e-booków, nowym miniodtwarzaczem i odtwarzaczem pełnoekranowym oraz motywem jasnym i czarnym
+- Lepiej dostosowany do urządzeń mobilnych, z lepszą nawigacją klawiaturą i obsługą czytników ekranu
+- Zapisane linki do stron poprzedniej aplikacji przekierowują do odpowiednich nowych stron
+
+**Poprawki i bezpieczeństwo**
+
+- Aktualizacje na żywo trafiają tylko do użytkowników mających dostęp do danej pozycji
+- Użytkownicy inni niż root nie mogą już usuwać kluczy API konta root
+- Synchronizacja odtwarzania sprawdza, czy użytkownik ma dostęp do biblioteki danej pozycji
+- Naprawiono awarię serwera przy wylogowaniu z nieprawidłowym ciasteczkiem
+
+[Pełne informacje o wydaniu](https://github.com/advplyr/audiobookshelf/releases/tag/v3.0.0)`,
+    fr_FR: `Audiobookshelf mis à jour vers 3.0.0.
+
+**Changement incompatible**
+
+- Les anciens jetons d’API utilisateur ne fonctionnent plus. Les applications et scripts qui s’authentifient avec l’un d’eux doivent passer à une clé d’API, créée dans Paramètres → Clés d’API. Les intégrations de services StartOS utilisent déjà une clé d’API et ne sont pas concernées.
+
+**Nouvelle application web**
+
+- Interface web repensée avec une liseuse unifiée, un nouveau mini-lecteur et un lecteur plein écran, et des thèmes clair et noir
+- Mieux adaptée au mobile, avec une meilleure navigation au clavier et une meilleure prise en charge des lecteurs d’écran
+- Les liens enregistrés vers des pages de l’ancienne application web redirigent vers les nouvelles pages correspondantes
+
+**Correctifs et sécurité**
+
+- Les mises à jour en direct ne sont envoyées qu’aux utilisateurs ayant accès à l’élément
+- Les utilisateurs non root ne peuvent plus supprimer les clés d’API de root
+- La synchronisation de lecture vérifie que l’utilisateur a accès à la bibliothèque de l’élément
+- Correction d’un plantage du serveur à la déconnexion avec un cookie invalide
+
+[Notes de version complètes](https://github.com/advplyr/audiobookshelf/releases/tag/v3.0.0)`,
   },
   migrations: {
     up: async ({ effects }) => {},

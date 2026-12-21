@@ -57,7 +57,7 @@ If an enabled service is not installed, or its subfolder is later renamed or del
 
 Services such as Shelfarr can connect without copying an API token. Complete Audiobookshelf’s initial setup, then enable **Service Integrations** when prompted by the connecting service, or through Audiobookshelf’s StartOS actions.
 
-This creates a dedicated non-root administrator account and shares its API key with connected services. Audiobookshelf requires administrator access for library scans; this is not a scan-only credential. Only enable it for services you trust with administrative API access. Your root password and root token are never shared or changed.
+This creates a dedicated non-root administrator account and shares its API key with connected services. Audiobookshelf requires administrator access for library scans; this is not a scan-only credential. Only enable it for services you trust with administrative API access. Your root account and its password are never shared or changed.
 
 The account named `startos-integrations-…` and its key are package-managed: use **Service Integrations**, not the web app, to control them. Disabling removes the shared credential and revokes its keys on restart. Re-enabling creates a replacement; connected services pick it up automatically. The **Service Integrations** health check confirms when the credential works.
 
