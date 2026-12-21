@@ -27,18 +27,17 @@ A failed `grep`/`test` in the `Dockerfile` `RUN` steps means upstream changed so
 
 ```sh
 ver=<new version>
-# GitHub update-check URL (Patch 2) — should still be this literal string:
+# GitHub update-check URL — should still be this literal string, in the React client's .next chunks:
 docker run --rm --entrypoint sh ghcr.io/advplyr/audiobookshelf:$ver -c \
-  'grep -rho "https://api.github.com/repos/advplyr/audiobookshelf/releases" /app/client/dist/_nuxt/ | sort -u'
+  'grep -rlF "https://api.github.com/repos/advplyr/audiobookshelf/releases" /app/client-react/.next'
 
-# Service-worker Workbox URL + config (Patch 1) — confirms the jsDelivr URL and
-# the workbox-cdn version to vendor (the `npm pack workbox-cdn@<ver>` in the build stage):
+# Base-path placeholder the server rewrites to ROUTER_BASE_PATH at startup:
 docker run --rm --entrypoint sh ghcr.io/advplyr/audiobookshelf:$ver -c \
-  'grep -oE "workboxURL.:.[^\"]*|.config.:\{[^}]*\}" /app/client/dist/sw.js'
+  'grep -n "BASE_PATH_PLACEHOLDER =" /app/client-react/scripts/rewriteBuildBasePath.mjs'
 
-# Base path (the patched URLs assume /audiobookshelf):
+# HTTPS hosts to inspect for automatic requests. The upstream release check uses api.github.com.
 docker run --rm --entrypoint sh ghcr.io/advplyr/audiobookshelf:$ver -c \
-  'grep -n "ROUTER_BASE_PATH" /app/index.js'
+  'grep -rhoE "https://[[:alnum:].-]+" /app/client-react/.next/static /app/client-react/public | sort -u'
 ```
 
-Update the matching `sed`/`grep` patterns (and `workbox-cdn@<version>` in the build stage if upstream bumped Workbox) so the assertions pass again.
+Update the matching `sed`/`grep` patterns so the assertions pass again.
