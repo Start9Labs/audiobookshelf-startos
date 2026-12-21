@@ -35,9 +35,9 @@ docker run --rm --entrypoint sh ghcr.io/advplyr/audiobookshelf:$ver -c \
 docker run --rm --entrypoint sh ghcr.io/advplyr/audiobookshelf:$ver -c \
   'grep -n "BASE_PATH_PLACEHOLDER =" /app/client-react/scripts/rewriteBuildBasePath.mjs'
 
-# Third-party URLs in the client (expect only the chromecastEnabled-gated Cast SDK and user-clicked github.com links):
+# HTTPS hosts to inspect for automatic requests. The upstream release check uses api.github.com.
 docker run --rm --entrypoint sh ghcr.io/advplyr/audiobookshelf:$ver -c \
-  'grep -rhoE "https://[a-z0-9.-]+(googleapis|gstatic|jsdelivr|unpkg|cdnjs|github)[a-z0-9./_-]*" /app/client-react/.next/static /app/client-react/public | sort -u'
+  'grep -rhoE "https://[[:alnum:].-]+" /app/client-react/.next/static /app/client-react/public | sort -u'
 ```
 
 Update the matching `sed`/`grep` patterns so the assertions pass again.

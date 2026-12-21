@@ -24,21 +24,29 @@ ENV NODE_OPTIONS=--use-openssl-ca
 # Neutralize the client-side GitHub update check. The fetcher already falls back
 # to [] on error and needs a release matching the current version, so a single
 # current-version entry yields hasUpdate:false with no banner and no console error.
-# The server rewrites the client's base-path placeholder to ROUTER_BASE_PATH at
-# startup, so the patched URL carries the placeholder.
+# Next must apply ROUTER_BASE_PATH to the patched chunks on first startup.
 RUN set -eux; \
     client=/app/client-react; \
+    build="$client/.next"; \
     placeholder=/__ABS_BASE_PATH__; \
-    grep -q "BASE_PATH_PLACEHOLDER = '$placeholder'" "$client/scripts/rewriteBuildBasePath.mjs"; \
+    update_file=no-update.json; \
+    release_endpoint_pattern='api\.github\.com/repos/advplyr/audiobookshelf/releases'; \
+    release_url_pattern="https://$release_endpoint_pattern"; \
+    grep -qF "BASE_PATH_PLACEHOLDER = '$placeholder'" "$client/scripts/rewriteBuildBasePath.mjs"; \
+    test ! -e "$build/abs-base-path-snapshot"; \
+    test ! -e "$build/abs-base-path.json"; \
+    grep -rq "$release_url_pattern" "$build/static"; \
+    files="$(grep -rl "$release_url_pattern" "$build")"; \
+    printf '%s\n' "$files" | xargs sed -i "s#$release_url_pattern#$placeholder/$update_file#g"; \
+    if grep -rq "$release_endpoint_pattern" "$build"; then \
+      echo 'Unpatched Audiobookshelf release endpoint' >&2; \
+      exit 1; \
+    else \
+      test "$?" -eq 1; \
+    fi; \
     version="$(node -p "require('/app/package.json').version")"; \
     printf '[{"tag_name":"v%s","name":"v%s","published_at":"1970-01-01T00:00:00.000Z","body":""}]' "$version" "$version" \
-      > "$client/public/no-update.json"; \
-    files="$(grep -rlF 'https://api.github.com/repos/advplyr/audiobookshelf/releases' "$client/.next")"; \
-    test -n "$files"; \
-    echo "$files" | grep -q '^/app/client-react/\.next/static/'; \
-    echo "$files" | xargs sed -i 's#https://api\.github\.com/repos/advplyr/audiobookshelf/releases#'"$placeholder"'/no-update.json#g'; \
-    ! grep -rqF 'api.github.com/repos/advplyr/audiobookshelf/releases' "$client/.next"; \
-    test ! -e "$client/.next/abs-base-path-snapshot"
+      > "$client/public/$update_file"
 
 # A failed podcast destination must not stop the server or its download queue.
 RUN node <<'JS'
