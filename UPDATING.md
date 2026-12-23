@@ -31,9 +31,9 @@ ver=<new version>
 docker run --rm --entrypoint sh ghcr.io/advplyr/audiobookshelf:$ver -c \
   'grep -rlF "https://api.github.com/repos/advplyr/audiobookshelf/releases" /app/client-react/.next'
 
-# Base-path placeholder the server rewrites to ROUTER_BASE_PATH at startup:
+# Base path the client is prebuilt for, and the server's default — both should be /audiobookshelf:
 docker run --rm --entrypoint sh ghcr.io/advplyr/audiobookshelf:$ver -c \
-  'grep -n "BASE_PATH_PLACEHOLDER =" /app/client-react/scripts/rewriteBuildBasePath.mjs'
+  'cat /app/client-react/.next/abs-base-path.json; grep -n "ROUTER_BASE_PATH ??" /app/dist-server/index.js'
 
 # HTTPS hosts to inspect for automatic requests. The upstream release check uses api.github.com.
 docker run --rm --entrypoint sh ghcr.io/advplyr/audiobookshelf:$ver -c \

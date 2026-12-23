@@ -14,7 +14,7 @@
 #
 # Patch anchors must match the upstream image. Re-verify per UPDATING.md.
 
-FROM ghcr.io/advplyr/audiobookshelf:3.0.0
+FROM ghcr.io/advplyr/audiobookshelf:3.0.1
 
 # The base image's CA store is only as current as its last release.
 RUN apk add --no-cache --upgrade ca-certificates ca-certificates-bundle
@@ -24,20 +24,19 @@ ENV NODE_OPTIONS=--use-openssl-ca
 # Neutralize the client-side GitHub update check. The fetcher already falls back
 # to [] on error and needs a release matching the current version, so a single
 # current-version entry yields hasUpdate:false with no banner and no console error.
-# Next must apply ROUTER_BASE_PATH to the patched chunks on first startup.
+# Startup leaves chunks prebuilt for the default ROUTER_BASE_PATH unrewritten.
 RUN set -eux; \
     client=/app/client-react; \
     build="$client/.next"; \
-    placeholder=/__ABS_BASE_PATH__; \
+    base_path=/audiobookshelf; \
     update_file=no-update.json; \
     release_endpoint_pattern='api\.github\.com/repos/advplyr/audiobookshelf/releases'; \
     release_url_pattern="https://$release_endpoint_pattern"; \
-    grep -qF "BASE_PATH_PLACEHOLDER = '$placeholder'" "$client/scripts/rewriteBuildBasePath.mjs"; \
-    test ! -e "$build/abs-base-path-snapshot"; \
-    test ! -e "$build/abs-base-path.json"; \
+    grep -qF "\"basePath\":\"$base_path\"" "$build/abs-base-path.json"; \
+    grep -qF "process.env.ROUTER_BASE_PATH ?? '$base_path'" /app/dist-server/index.js; \
     grep -rq "$release_url_pattern" "$build/static"; \
     files="$(grep -rl "$release_url_pattern" "$build")"; \
-    printf '%s\n' "$files" | xargs sed -i "s#$release_url_pattern#$placeholder/$update_file#g"; \
+    printf '%s\n' "$files" | xargs sed -i "s#$release_url_pattern#$base_path/$update_file#g"; \
     if grep -rq "$release_endpoint_pattern" "$build"; then \
       echo 'Unpatched Audiobookshelf release endpoint' >&2; \
       exit 1; \
