@@ -14,7 +14,7 @@ export const manifest = setupManifest({
   sharedVolumes: true,
   images: {
     audiobookshelf: {
-      // Built from ./Dockerfile (FROM ghcr.io/advplyr/audiobookshelf:3.0.0) to
+      // Built from ./Dockerfile (FROM ghcr.io/advplyr/audiobookshelf:3.0.1) to
       // strip the web client's third-party phone-homes. See the Dockerfile and
       // UPDATING.md; bump the FROM tag there in lockstep with the version below.
       source: { dockerBuild: {} },
